@@ -201,6 +201,28 @@ program
 
 program.addCommand(createMcpOAuthCommand())
 
+// MCP server command for Claude Code integration
+program
+  .command("mcp")
+  .description("Run MCP server for Claude Code integration")
+  .action(async () => {
+    const { startMcpServer } = await import("../mcp/server.js")
+    await startMcpServer()
+  })
+
+// Hook commands for Claude Code hooks integration
+program
+  .command("hook <event>")
+  .description("Execute Claude Code hooks (pre-tool-use, post-tool-use, user-prompt-submit, stop, pre-compact)")
+  .option("-d, --directory <path>", "Working directory")
+  .action(async (event: string, options) => {
+    const { executeHookCommand } = await import("./hook-command.js")
+    const exitCode = await executeHookCommand(event, {
+      directory: options.directory,
+    })
+    process.exit(exitCode)
+  })
+
 export function runCli(): void {
   program.parse()
 }

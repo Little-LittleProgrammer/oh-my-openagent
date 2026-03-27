@@ -1,0 +1,19 @@
+{
+  "name": "oh-my-openagent",
+  "version": "3.14.0",
+  "description": "Multi-model orchestration, parallel agents, LSP/AST tools",
+  "author": {
+    "name": "YeonGyu-Kim"
+  },
+  "repository": "https://github.com/code-yeongyu/oh-my-openagent",
+  "agents": "agents",
+  "hooks": "hooks/hooks.json",
+  "mcp": {
+    "servers": {
+      "oh-my-openagent": {
+        "command": "npx",
+        "args": ["oh-my-openagent", "mcp"]
+      }
+    }
+  }
+}

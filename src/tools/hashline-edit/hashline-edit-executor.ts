@@ -1,4 +1,25 @@
-import type { ToolContext } from "@opencode-ai/plugin/tool"
+/**
+ * Minimal context interface for hashline edit execution.
+ * This allows the executor to work independently of the OpenCode SDK.
+ */
+export interface HashlineEditContext {
+  directory: string
+  sessionID: string
+}
+
+/**
+ * Extended context with optional call ID for metadata storage.
+ */
+type ContextWithCallID = HashlineEditContext & {
+  callID?: string
+  callId?: string
+  call_id?: string
+}
+
+type ContextWithMetadata = ContextWithCallID & {
+  metadata?: (value: unknown) => void
+}
+
 import { storeToolMetadata } from "../../features/tool-metadata-store"
 import { applyHashlineEditsWithReport } from "./edit-operations"
 import { countLineDiffs, generateUnifiedDiff } from "./diff-utils"
@@ -16,17 +37,7 @@ interface HashlineEditArgs {
   rename?: string
 }
 
-type ToolContextWithCallID = ToolContext & {
-  callID?: string
-  callId?: string
-  call_id?: string
-}
-
-type ToolContextWithMetadata = ToolContextWithCallID & {
-  metadata?: (value: unknown) => void
-}
-
-function resolveToolCallID(ctx: ToolContextWithCallID): string | undefined {
+function resolveToolCallID(ctx: ContextWithCallID): string | undefined {
   if (typeof ctx.callID === "string" && ctx.callID.trim() !== "") return ctx.callID
   if (typeof ctx.callId === "string" && ctx.callId.trim() !== "") return ctx.callId
   if (typeof ctx.call_id === "string" && ctx.call_id.trim() !== "") return ctx.call_id
@@ -82,9 +93,9 @@ function buildSuccessMeta(
   }
 }
 
-export async function executeHashlineEditTool(args: HashlineEditArgs, context: ToolContext, pluginCtx?: PluginContext): Promise<string> {
+export async function executeHashlineEditTool(args: HashlineEditArgs, context: HashlineEditContext, pluginCtx?: PluginContext): Promise<string> {
   try {
-    const metadataContext = context as ToolContextWithMetadata
+    const metadataContext = context as ContextWithMetadata
     const filePath = args.filePath
     const { delete: deleteMode, rename } = args
 
