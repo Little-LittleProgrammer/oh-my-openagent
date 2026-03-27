@@ -5,10 +5,12 @@ import { getLocalVersion } from "./get-local-version"
 import { doctor } from "./doctor"
 import { refreshModelCapabilities } from "./refresh-model-capabilities"
 import { createMcpOAuthCommand } from "./mcp-oauth"
+import { adapter } from "./adapter"
 import type { InstallArgs } from "./types"
 import type { RunOptions } from "./run"
 import type { GetLocalVersionOptions } from "./get-local-version/types"
 import type { DoctorOptions } from "./doctor"
+import type { AdapterCliOptions } from "./adapter/types"
 import packageJson from "../../package.json" with { type: "json" }
 
 const VERSION = packageJson.version
@@ -200,6 +202,54 @@ program
   })
 
 program.addCommand(createMcpOAuthCommand())
+
+program
+  .command("adapter")
+  .description("Generate and install oh-my-opencode as a Claude Code plugin")
+  .option("--scope <scope>", "Plugin scope: user (default) or project", "user")
+  .option("--dry-run", "Preview files without writing to disk")
+  .option("--no-tools", "Skip tool MCP server (ast-grep, grep, glob, hashline-edit)")
+  .option("--no-hooks", "Skip Claude Code hooks integration")
+  .option("--no-mcp", "Skip remote MCP servers (websearch, context7, grep_app)")
+  .option("--no-agents", "Skip agent .md files")
+  .option("--no-commands", "Skip slash command .md files")
+  .option("--no-skills", "Skip skill SKILL.md files")
+  .option("--directory <path>", "Custom install directory (overrides default ~/.claude/plugins/cache/...)")
+  .addHelpText("after", `
+Examples:
+  $ bunx oh-my-opencode adapter                    # Full install (user scope)
+  $ bunx oh-my-opencode adapter --scope project    # Install for current project only
+  $ bunx oh-my-opencode adapter --dry-run          # Preview without writing
+  $ bunx oh-my-opencode adapter --no-tools         # Skip tool MCP server
+  $ bunx oh-my-opencode adapter --no-hooks --no-mcp  # Agents + commands + skills only
+
+What gets installed:
+  Agents    - Sisyphus, Prometheus, Atlas, Oracle, Librarian, Explore, Metis, Momus,
+              Hephaestus, Sisyphus-Junior, Multimodal-Looker (as agents/*.md)
+  Commands  - /ralph-loop, /ulw-loop, /init-deep, /refactor, /start-work,
+              /stop-continuation, /cancel-ralph, /handoff (as commands/*.md)
+  Skills    - git-master, frontend-ui-ux, dev-browser, playwright (as skills/*/SKILL.md)
+  Hooks     - 18 hooks mapped to Claude Code events (hooks/hooks.json)
+  MCP       - websearch (Exa), context7, grep_app (remote HTTP)
+  Tools MCP - ast_grep_search, ast_grep_replace, grep, glob,
+              hashline_read, hashline_edit (stdio MCP server)
+`)
+  .action(async (options) => {
+    const scope = options.scope === "project" ? "project" : "user"
+    const adapterOptions: AdapterCliOptions = {
+      scope,
+      dryRun: options.dryRun ?? false,
+      tools: options.tools !== false,
+      hooks: options.hooks !== false,
+      mcp: options.mcp !== false,
+      agents: options.agents !== false,
+      commands: options.commands !== false,
+      skills: options.skills !== false,
+      directory: options.directory,
+    }
+    const exitCode = await adapter(adapterOptions)
+    process.exit(exitCode)
+  })
 
 export function runCli(): void {
   program.parse()
